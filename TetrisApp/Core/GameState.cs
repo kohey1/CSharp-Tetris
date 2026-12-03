@@ -11,18 +11,24 @@ namespace TetrisApp.Core
 
         public Board Board { get; }
         public Piece CurrentPiece { get; private set; }
+        public Piece NextPiece { get; private set; }
+        public int Score { get; private set; }
+        public int LinesCleared { get; private set; }
+        public int Level { get; private set; }
         public bool IsGameOver { get; private set; }
 
         public GameState(int? seed = null)
         {
             _random = seed.HasValue ? new Random(seed.Value) : new Random();
             Board = new Board();
+            Level = 1;
             CurrentPiece = ClassicShapes.CreateRandom(_random);
+            NextPiece = ClassicShapes.CreateRandom(_random);
             IsGameOver = !Board.CanPlace(CurrentPiece, CurrentPiece.Row, CurrentPiece.Col);
         }
 
         /// <summary>
-        /// 推进一次重力下落：能下落则下移一格，否则固定并生成新方块。
+        /// 推进一次重力下落：能下落则下移一格，否则固定、消行计分并切换下一块。
         /// </summary>
         public void StepGravity()
         {
@@ -38,7 +44,19 @@ namespace TetrisApp.Core
             }
 
             Board.LockPiece(CurrentPiece);
-            CurrentPiece = ClassicShapes.CreateRandom(_random);
+
+            int cleared = Board.ClearFullLines();
+            if (cleared > 0)
+            {
+                LinesCleared += cleared;
+                Score += 100 * cleared;
+                Level = 1 + LinesCleared / 5;
+            }
+
+            CurrentPiece = NextPiece;
+            CurrentPiece.Row = 0;
+            CurrentPiece.Col = (Board.Width - CurrentPiece.Shape.GetLength(1)) / 2;
+            NextPiece = ClassicShapes.CreateRandom(_random);
 
             if (!Board.CanPlace(CurrentPiece, CurrentPiece.Row, CurrentPiece.Col))
             {

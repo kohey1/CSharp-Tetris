@@ -94,5 +94,54 @@ namespace TetrisApp.Core
                 }
             }
         }
+
+        /// <summary>
+        /// 从底向上检查并消除所有填满的行，返回本次消除的总行数。
+        /// </summary>
+        public int ClearFullLines()
+        {
+            int clearedCount = 0;
+
+            for (int row = Height - 1; row >= 0; row--)
+            {
+                if (IsRowFull(row))
+                {
+                    ShiftRowsDown(row);
+                    clearedCount++;
+                    // 下移后当前 row 变成了原本上一行的数据，需要重新检查同一索引
+                    row++;
+                }
+            }
+
+            return clearedCount;
+        }
+
+        private bool IsRowFull(int row)
+        {
+            for (int col = 0; col < Width; col++)
+            {
+                if (_cells[row, col] == 0)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private void ShiftRowsDown(int clearedRow)
+        {
+            for (int r = clearedRow; r > 0; r--)
+            {
+                for (int c = 0; c < Width; c++)
+                {
+                    _cells[r, c] = _cells[r - 1, c];
+                }
+            }
+
+            for (int c = 0; c < Width; c++)
+            {
+                _cells[0, c] = 0;
+            }
+        }
     }
 }

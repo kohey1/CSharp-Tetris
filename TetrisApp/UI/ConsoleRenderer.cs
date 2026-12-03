@@ -5,7 +5,7 @@ using TetrisApp.Core;
 namespace TetrisApp.UI
 {
     /// <summary>
-    /// 负责将 GameState 的棋盘与活动方块绘制到控制台。
+    /// 负责将 GameState 的棋盘、十六进制分数与下一块预览绘制到控制台。
     /// </summary>
     public class ConsoleRenderer
     {
@@ -25,7 +25,7 @@ namespace TetrisApp.UI
         public void Render(GameState state)
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("C# 俄罗斯方块 (按 Q 退出)");
+            sb.AppendLine("C# 俄罗斯方块 (12x16)");
             sb.AppendLine("+" + new string('-', Board.Width * 2) + "+");
 
             for (int r = 0; r < Board.Height; r++)
@@ -36,10 +36,13 @@ namespace TetrisApp.UI
                     bool occupied = state.Board.GetCell(r, c) != 0 || IsCellInPiece(state.CurrentPiece, r, c);
                     sb.Append(occupied ? "[]" : " .");
                 }
-                sb.AppendLine("|");
+                sb.Append('|');
+                AppendSidePanel(sb, state, r);
+                sb.AppendLine();
             }
 
             sb.AppendLine("+" + new string('-', Board.Width * 2) + "+");
+            sb.AppendLine("操作: <-/-> 或 A/D 移动 | ↑/W 旋转 | ↓/S 下落 | Q/Esc 退出");
 
             if (state.IsGameOver)
             {
@@ -56,6 +59,50 @@ namespace TetrisApp.UI
             }
 
             Console.Write(sb.ToString());
+        }
+
+        private static void AppendSidePanel(StringBuilder sb, GameState state, int boardRow)
+        {
+            string info = string.Empty;
+
+            switch (boardRow)
+            {
+                case 1:
+                    info = $"分数 (HEX): 0x{state.Score:X}          ";
+                    break;
+                case 3:
+                    info = $"等级: {state.Level}  已消行数: {state.LinesCleared}     ";
+                    break;
+                case 5:
+                    info = "下一个方块:";
+                    break;
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                    info = FormatPreviewRow(state.NextPiece, boardRow - 6);
+                    break;
+            }
+
+            if (info.Length > 0)
+            {
+                sb.Append("   ").Append(info);
+            }
+        }
+
+        private static string FormatPreviewRow(Piece nextPiece, int previewRow)
+        {
+            int rows = nextPiece.Shape.GetLength(0);
+            int cols = nextPiece.Shape.GetLength(1);
+            StringBuilder line = new StringBuilder(8);
+
+            for (int c = 0; c < 4; c++)
+            {
+                bool filled = previewRow < rows && c < cols && nextPiece.Shape[previewRow, c] != 0;
+                line.Append(filled ? "[]" : "  ");
+            }
+
+            return line.ToString();
         }
 
         private static bool IsCellInPiece(Piece piece, int boardRow, int boardCol)
