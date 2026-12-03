@@ -45,5 +45,67 @@ namespace TetrisApp.Core
                 IsGameOver = true;
             }
         }
+
+        public bool TryMoveLeft()
+        {
+            return TryMove(0, -1);
+        }
+
+        public bool TryMoveRight()
+        {
+            return TryMove(0, 1);
+        }
+
+        public bool TryMoveDown()
+        {
+            return TryMove(1, 0);
+        }
+
+        /// <summary>
+        /// 尝试顺时针旋转当前方块，若贴边则尝试左右微调 1 格（简易踢墙）。
+        /// </summary>
+        public bool TryRotateClockwise()
+        {
+            if (IsGameOver)
+            {
+                return false;
+            }
+
+            int[,] rotated = CurrentPiece.GetRotatedClockwise();
+            int[] kickOffsets = { 0, -1, 1 };
+
+            for (int i = 0; i < kickOffsets.Length; i++)
+            {
+                int targetCol = CurrentPiece.Col + kickOffsets[i];
+                if (Board.CanPlace(rotated, CurrentPiece.Row, targetCol))
+                {
+                    CurrentPiece.SetShape(rotated);
+                    CurrentPiece.Col = targetCol;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool TryMove(int deltaRow, int deltaCol)
+        {
+            if (IsGameOver)
+            {
+                return false;
+            }
+
+            int targetRow = CurrentPiece.Row + deltaRow;
+            int targetCol = CurrentPiece.Col + deltaCol;
+
+            if (!Board.CanPlace(CurrentPiece, targetRow, targetCol))
+            {
+                return false;
+            }
+
+            CurrentPiece.Row = targetRow;
+            CurrentPiece.Col = targetCol;
+            return true;
+        }
     }
 }

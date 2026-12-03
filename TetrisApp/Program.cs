@@ -21,21 +21,25 @@ namespace TetrisApp
 
             while (!state.IsGameOver)
             {
-                if (Console.KeyAvailable)
+                GameAction action = InputHandler.ReadAction();
+                if (action == GameAction.Quit)
                 {
-                    ConsoleKeyInfo key = Console.ReadKey(true);
-                    if (key.Key == ConsoleKey.Q || key.Key == ConsoleKey.Escape)
-                    {
-                        break;
-                    }
+                    break;
                 }
+
+                bool stateChanged = ApplyAction(state, action);
 
                 long elapsedMs = stopwatch.ElapsedMilliseconds;
                 if (elapsedMs - lastDropMs >= dropIntervalMs)
                 {
                     state.StepGravity();
-                    renderer.Render(state);
                     lastDropMs = elapsedMs;
+                    stateChanged = true;
+                }
+
+                if (stateChanged)
+                {
+                    renderer.Render(state);
                 }
 
                 Thread.Sleep(25);
@@ -50,6 +54,23 @@ namespace TetrisApp
             catch
             {
                 // 忽略非交互终端异常
+            }
+        }
+
+        private static bool ApplyAction(GameState state, GameAction action)
+        {
+            switch (action)
+            {
+                case GameAction.MoveLeft:
+                    return state.TryMoveLeft();
+                case GameAction.MoveRight:
+                    return state.TryMoveRight();
+                case GameAction.MoveDown:
+                    return state.TryMoveDown();
+                case GameAction.Rotate:
+                    return state.TryRotateClockwise();
+                default:
+                    return false;
             }
         }
     }

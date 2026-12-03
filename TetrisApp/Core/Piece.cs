@@ -25,6 +25,31 @@ namespace TetrisApp.Core
             return new Piece(TypeId, Shape, Row, Col);
         }
 
+        /// <summary>
+        /// 返回当前形状顺时针旋转 90 度后的新矩阵（不修改原矩阵）。
+        /// </summary>
+        public int[,] GetRotatedClockwise()
+        {
+            int rows = Shape.GetLength(0);
+            int cols = Shape.GetLength(1);
+            int[,] rotated = new int[cols, rows];
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    rotated[c, rows - 1 - r] = Shape[r, c];
+                }
+            }
+
+            return rotated;
+        }
+
+        public void SetShape(int[,] newShape)
+        {
+            Shape = CopyMatrix(newShape);
+        }
+
         private static int[,] CopyMatrix(int[,] source)
         {
             int rows = source.GetLength(0);
