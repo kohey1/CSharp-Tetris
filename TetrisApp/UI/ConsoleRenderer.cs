@@ -22,7 +22,7 @@ namespace TetrisApp.UI
             }
         }
 
-        public void Render(GameState state)
+        public void Render(GameState state, int highScore = 0)
         {
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("C# 俄罗斯方块 (12x16)");
@@ -37,7 +37,7 @@ namespace TetrisApp.UI
                     sb.Append(occupied ? "[]" : " .");
                 }
                 sb.Append('|');
-                AppendSidePanel(sb, state, r);
+                AppendSidePanel(sb, state, highScore, r);
                 sb.AppendLine();
             }
 
@@ -69,7 +69,7 @@ namespace TetrisApp.UI
             Console.Write(sb.ToString());
         }
 
-        private static void AppendSidePanel(StringBuilder sb, GameState state, int boardRow)
+        private static void AppendSidePanel(StringBuilder sb, GameState state, int highScore, int boardRow)
         {
             string info = string.Empty;
 
@@ -77,6 +77,9 @@ namespace TetrisApp.UI
             {
                 case 1:
                     info = $"分数 (HEX): 0x{state.Score:X}          ";
+                    break;
+                case 2:
+                    info = $"最高分(HEX): 0x{highScore:X}          ";
                     break;
                 case 3:
                     info = $"等级: {state.Level}  已消行数: {state.LinesCleared}     ";

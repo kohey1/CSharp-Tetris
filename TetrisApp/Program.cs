@@ -10,10 +10,13 @@ namespace TetrisApp
     {
         private static void Main(string[] args)
         {
+            HighScoreStorage highScoreStorage = new HighScoreStorage();
+            int highScore = highScoreStorage.Load();
+
             GameState state = new GameState();
             ConsoleRenderer renderer = new ConsoleRenderer();
             renderer.Initialize();
-            renderer.Render(state);
+            renderer.Render(state, highScore);
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             long lastDropMs = 0;
@@ -32,7 +35,7 @@ namespace TetrisApp
                     {
                         state = new GameState();
                         lastDropMs = stopwatch.ElapsedMilliseconds;
-                        renderer.Render(state);
+                        renderer.Render(state, highScore);
                     }
 
                     Thread.Sleep(25);
@@ -43,7 +46,7 @@ namespace TetrisApp
                 {
                     state.TogglePause();
                     lastDropMs = stopwatch.ElapsedMilliseconds;
-                    renderer.Render(state);
+                    renderer.Render(state, highScore);
                     Thread.Sleep(25);
                     continue;
                 }
@@ -66,9 +69,15 @@ namespace TetrisApp
                         stateChanged = true;
                     }
 
+                    if (state.Score > highScore)
+                    {
+                        highScore = state.Score;
+                        highScoreStorage.Save(highScore);
+                    }
+
                     if (stateChanged)
                     {
-                        renderer.Render(state);
+                        renderer.Render(state, highScore);
                     }
                 }
 
