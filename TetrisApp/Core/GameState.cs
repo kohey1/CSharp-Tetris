@@ -80,6 +80,33 @@ namespace TetrisApp.Core
         }
 
         /// <summary>
+        /// 根据当前等级计算自动下落时间间隔（毫秒），随等级升高逐步加快。
+        /// </summary>
+        public int GetDropIntervalMs()
+        {
+            int interval = 500 - (Level - 1) * 50;
+            return interval < 120 ? 120 : interval;
+        }
+
+        /// <summary>
+        /// 硬降：将当前方块直接落到底部并立即固定。
+        /// </summary>
+        public void HardDrop()
+        {
+            if (IsGameOver)
+            {
+                return;
+            }
+
+            while (Board.CanPlace(CurrentPiece, CurrentPiece.Row + 1, CurrentPiece.Col))
+            {
+                CurrentPiece.Row++;
+            }
+
+            StepGravity();
+        }
+
+        /// <summary>
         /// 尝试顺时针旋转当前方块，若贴边则尝试左右微调 1 格（简易踢墙）。
         /// </summary>
         public bool TryRotateClockwise()

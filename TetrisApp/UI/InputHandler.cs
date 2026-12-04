@@ -12,6 +12,7 @@ namespace TetrisApp.UI
         MoveRight,
         MoveDown,
         Rotate,
+        HardDrop,
         Quit
     }
 
@@ -44,6 +45,9 @@ namespace TetrisApp.UI
                     case ConsoleKey.UpArrow:
                     case ConsoleKey.W:
                         return GameAction.Rotate;
+
+                    case ConsoleKey.Spacebar:
+                        return GameAction.HardDrop;
 
                     case ConsoleKey.Q:
                     case ConsoleKey.Escape:

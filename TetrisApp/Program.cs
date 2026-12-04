@@ -17,7 +17,6 @@ namespace TetrisApp
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             long lastDropMs = 0;
-            const int dropIntervalMs = 500;
 
             while (!state.IsGameOver)
             {
@@ -28,8 +27,14 @@ namespace TetrisApp
                 }
 
                 bool stateChanged = ApplyAction(state, action);
+                if (action == GameAction.HardDrop)
+                {
+                    // 硬降生成新方块后重置下落计时，避免新方块立刻下移
+                    lastDropMs = stopwatch.ElapsedMilliseconds;
+                }
 
                 long elapsedMs = stopwatch.ElapsedMilliseconds;
+                int dropIntervalMs = state.GetDropIntervalMs();
                 if (elapsedMs - lastDropMs >= dropIntervalMs)
                 {
                     state.StepGravity();
@@ -69,6 +74,9 @@ namespace TetrisApp
                     return state.TryMoveDown();
                 case GameAction.Rotate:
                     return state.TryRotateClockwise();
+                case GameAction.HardDrop:
+                    state.HardDrop();
+                    return true;
                 default:
                     return false;
             }

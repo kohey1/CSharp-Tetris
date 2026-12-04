@@ -42,7 +42,7 @@ namespace TetrisApp.UI
             }
 
             sb.AppendLine("+" + new string('-', Board.Width * 2) + "+");
-            sb.AppendLine("操作: <-/-> 或 A/D 移动 | ↑/W 旋转 | ↓/S 下落 | Q/Esc 退出");
+            sb.AppendLine("操作: <-/-> 移动 | ↑ 旋转 | ↓ 软降 | Space 硬降 | Q 退出");
 
             if (state.IsGameOver)
             {
