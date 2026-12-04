@@ -15,6 +15,7 @@ namespace TetrisApp.Core
         public int Score { get; private set; }
         public int LinesCleared { get; private set; }
         public int Level { get; private set; }
+        public bool IsPaused { get; private set; }
         public bool IsGameOver { get; private set; }
 
         public GameState(int? seed = null)
@@ -28,11 +29,22 @@ namespace TetrisApp.Core
         }
 
         /// <summary>
+        /// 切换暂停状态（游戏未结束时有效）。
+        /// </summary>
+        public void TogglePause()
+        {
+            if (!IsGameOver)
+            {
+                IsPaused = !IsPaused;
+            }
+        }
+
+        /// <summary>
         /// 推进一次重力下落：能下落则下移一格，否则固定、消行计分并切换下一块。
         /// </summary>
         public void StepGravity()
         {
-            if (IsGameOver)
+            if (IsGameOver || IsPaused)
             {
                 return;
             }
@@ -93,7 +105,7 @@ namespace TetrisApp.Core
         /// </summary>
         public void HardDrop()
         {
-            if (IsGameOver)
+            if (IsGameOver || IsPaused)
             {
                 return;
             }
@@ -111,7 +123,7 @@ namespace TetrisApp.Core
         /// </summary>
         public bool TryRotateClockwise()
         {
-            if (IsGameOver)
+            if (IsGameOver || IsPaused)
             {
                 return false;
             }
@@ -135,7 +147,7 @@ namespace TetrisApp.Core
 
         private bool TryMove(int deltaRow, int deltaCol)
         {
-            if (IsGameOver)
+            if (IsGameOver || IsPaused)
             {
                 return false;
             }

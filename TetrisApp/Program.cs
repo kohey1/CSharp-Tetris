@@ -18,7 +18,7 @@ namespace TetrisApp
             Stopwatch stopwatch = Stopwatch.StartNew();
             long lastDropMs = 0;
 
-            while (!state.IsGameOver)
+            while (true)
             {
                 GameAction action = InputHandler.ReadAction();
                 if (action == GameAction.Quit)
@@ -26,40 +26,57 @@ namespace TetrisApp
                     break;
                 }
 
-                bool stateChanged = ApplyAction(state, action);
-                if (action == GameAction.HardDrop)
+                if (state.IsGameOver)
                 {
-                    // 硬降生成新方块后重置下落计时，避免新方块立刻下移
+                    if (action == GameAction.Restart)
+                    {
+                        state = new GameState();
+                        lastDropMs = stopwatch.ElapsedMilliseconds;
+                        renderer.Render(state);
+                    }
+
+                    Thread.Sleep(25);
+                    continue;
+                }
+
+                if (action == GameAction.Pause)
+                {
+                    state.TogglePause();
                     lastDropMs = stopwatch.ElapsedMilliseconds;
-                }
-
-                long elapsedMs = stopwatch.ElapsedMilliseconds;
-                int dropIntervalMs = state.GetDropIntervalMs();
-                if (elapsedMs - lastDropMs >= dropIntervalMs)
-                {
-                    state.StepGravity();
-                    lastDropMs = elapsedMs;
-                    stateChanged = true;
-                }
-
-                if (stateChanged)
-                {
                     renderer.Render(state);
+                    Thread.Sleep(25);
+                    continue;
+                }
+
+                if (!state.IsPaused)
+                {
+                    bool stateChanged = ApplyAction(state, action);
+                    if (action == GameAction.HardDrop)
+                    {
+                        // 硬降生成新方块后重置下落计时，避免新方块立刻下移
+                        lastDropMs = stopwatch.ElapsedMilliseconds;
+                    }
+
+                    long elapsedMs = stopwatch.ElapsedMilliseconds;
+                    int dropIntervalMs = state.GetDropIntervalMs();
+                    if (elapsedMs - lastDropMs >= dropIntervalMs)
+                    {
+                        state.StepGravity();
+                        lastDropMs = elapsedMs;
+                        stateChanged = true;
+                    }
+
+                    if (stateChanged)
+                    {
+                        renderer.Render(state);
+                    }
                 }
 
                 Thread.Sleep(25);
             }
 
-            renderer.Render(state);
-            Console.WriteLine("游戏已结束，按任意键退出...");
-            try
-            {
-                Console.ReadKey(true);
-            }
-            catch
-            {
-                // 忽略非交互终端异常
-            }
+            Console.WriteLine();
+            Console.WriteLine("游戏已退出。");
         }
 
         private static bool ApplyAction(GameState state, GameAction action)

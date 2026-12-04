@@ -42,11 +42,19 @@ namespace TetrisApp.UI
             }
 
             sb.AppendLine("+" + new string('-', Board.Width * 2) + "+");
-            sb.AppendLine("操作: <-/-> 移动 | ↑ 旋转 | ↓ 软降 | Space 硬降 | Q 退出");
+            sb.AppendLine("操作: <-/-> 移动 | ↑ 旋转 | ↓ 软降 | Space 硬降 | P 暂停 | Q 退出");
 
             if (state.IsGameOver)
             {
-                sb.AppendLine("=== GAME OVER ===");
+                sb.AppendLine("=== GAME OVER (按 R 重开 / Q 退出) ===");
+            }
+            else if (state.IsPaused)
+            {
+                sb.AppendLine("=== 游戏已暂停 (按 P 继续) ===        ");
+            }
+            else
+            {
+                sb.AppendLine("                                      ");
             }
 
             try

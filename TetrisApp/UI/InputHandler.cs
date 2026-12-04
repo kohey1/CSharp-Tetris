@@ -13,6 +13,8 @@ namespace TetrisApp.UI
         MoveDown,
         Rotate,
         HardDrop,
+        Pause,
+        Restart,
         Quit
     }
 
@@ -48,6 +50,12 @@ namespace TetrisApp.UI
 
                     case ConsoleKey.Spacebar:
                         return GameAction.HardDrop;
+
+                    case ConsoleKey.P:
+                        return GameAction.Pause;
+
+                    case ConsoleKey.R:
+                        return GameAction.Restart;
 
                     case ConsoleKey.Q:
                     case ConsoleKey.Escape:
