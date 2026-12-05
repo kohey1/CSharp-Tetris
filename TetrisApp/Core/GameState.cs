@@ -163,7 +163,8 @@ namespace TetrisApp.Core
             }
 
             int[,] rotated = CurrentPiece.GetRotatedClockwise();
-            int[] kickOffsets = { 0, -1, 1 };
+            // 兼容常规 1 格踢墙与贴右墙长条(I 型)旋转所需的向左偏移
+            int[] kickOffsets = { 0, -1, 1, -2, 2, -3 };
 
             for (int i = 0; i < kickOffsets.Length; i++)
             {
