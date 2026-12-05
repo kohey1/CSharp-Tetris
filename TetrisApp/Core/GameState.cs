@@ -29,6 +29,40 @@ namespace TetrisApp.Core
         }
 
         /// <summary>
+        /// 允许传入独立构建的棋盘与方块来创建游戏状态（便于测试或状态重放）。
+        /// </summary>
+        public GameState(Board board, Piece currentPiece, Piece nextPiece, int? seed = null)
+        {
+            _random = seed.HasValue ? new Random(seed.Value) : new Random();
+            Board = board.Clone();
+            Level = 1;
+            CurrentPiece = currentPiece.Clone();
+            NextPiece = nextPiece.Clone();
+            IsGameOver = !Board.CanPlace(CurrentPiece, CurrentPiece.Row, CurrentPiece.Col);
+        }
+
+        private GameState(GameState source)
+        {
+            _random = new Random(source._random.Next());
+            Board = source.Board.Clone();
+            CurrentPiece = source.CurrentPiece.Clone();
+            NextPiece = source.NextPiece.Clone();
+            Score = source.Score;
+            LinesCleared = source.LinesCleared;
+            Level = source.Level;
+            IsPaused = source.IsPaused;
+            IsGameOver = source.IsGameOver;
+        }
+
+        /// <summary>
+        /// 返回当前游戏状态的完整深拷贝副本。
+        /// </summary>
+        public GameState Clone()
+        {
+            return new GameState(this);
+        }
+
+        /// <summary>
         /// 切换暂停状态（游戏未结束时有效）。
         /// </summary>
         public void TogglePause()

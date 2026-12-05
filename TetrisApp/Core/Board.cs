@@ -22,6 +22,30 @@ namespace TetrisApp.Core
             return _cells[row, col];
         }
 
+        public void SetCell(int row, int col, int value)
+        {
+            if (IsInside(row, col))
+            {
+                _cells[row, col] = value;
+            }
+        }
+
+        /// <summary>
+        /// 创建当前棋盘的深拷贝副本，修改副本不会影响原棋盘。
+        /// </summary>
+        public Board Clone()
+        {
+            Board copy = new Board();
+            for (int r = 0; r < Height; r++)
+            {
+                for (int c = 0; c < Width; c++)
+                {
+                    copy._cells[r, c] = _cells[r, c];
+                }
+            }
+            return copy;
+        }
+
         public bool IsInside(int row, int col)
         {
             return row >= 0 && row < Height && col >= 0 && col < Width;
