@@ -10,78 +10,99 @@ namespace TetrisApp
     {
         private static void Main(string[] args)
         {
+            bool exitRequested = false;
+            try
+            {
+                Console.CancelKeyPress += (sender, e) =>
+                {
+                    e.Cancel = true;
+                    exitRequested = true;
+                };
+            }
+            catch
+            {
+                // 忽略非交互环境事件绑定异常
+            }
+
             HighScoreStorage highScoreStorage = new HighScoreStorage();
             int highScore = highScoreStorage.Load();
 
             GameState state = new GameState();
             ConsoleRenderer renderer = new ConsoleRenderer();
             renderer.Initialize();
-            renderer.Render(state, highScore);
+            renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             long lastDropMs = 0;
 
-            while (true)
+            try
             {
-                GameAction action = InputHandler.ReadAction();
-                if (action == GameAction.Quit)
+                while (!exitRequested)
                 {
-                    break;
-                }
-
-                if (state.IsGameOver)
-                {
-                    if (action == GameAction.Restart)
+                    GameAction action = InputHandler.ReadAction();
+                    if (action == GameAction.Quit)
                     {
-                        state = new GameState();
+                        break;
+                    }
+
+                    if (state.IsGameOver)
+                    {
+                        if (action == GameAction.Restart)
+                        {
+                            state = new GameState();
+                            lastDropMs = stopwatch.ElapsedMilliseconds;
+                            renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+                        }
+
+                        Thread.Sleep(25);
+                        continue;
+                    }
+
+                    if (action == GameAction.Pause)
+                    {
+                        state.TogglePause();
                         lastDropMs = stopwatch.ElapsedMilliseconds;
-                        renderer.Render(state, highScore);
+                        renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+                        Thread.Sleep(25);
+                        continue;
+                    }
+
+                    if (!state.IsPaused)
+                    {
+                        bool stateChanged = ApplyAction(state, action);
+                        if (action == GameAction.HardDrop)
+                        {
+                            // 硬降生成新方块后重置下落计时，避免新方块立刻下移
+                            lastDropMs = stopwatch.ElapsedMilliseconds;
+                        }
+
+                        long elapsedMs = stopwatch.ElapsedMilliseconds;
+                        int dropIntervalMs = state.GetDropIntervalMs();
+                        if (elapsedMs - lastDropMs >= dropIntervalMs)
+                        {
+                            state.StepGravity();
+                            lastDropMs = elapsedMs;
+                            stateChanged = true;
+                        }
+
+                        if (state.Score > highScore)
+                        {
+                            highScore = state.Score;
+                            highScoreStorage.Save(highScore);
+                        }
+
+                        if (stateChanged)
+                        {
+                            renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+                        }
                     }
 
                     Thread.Sleep(25);
-                    continue;
                 }
-
-                if (action == GameAction.Pause)
-                {
-                    state.TogglePause();
-                    lastDropMs = stopwatch.ElapsedMilliseconds;
-                    renderer.Render(state, highScore);
-                    Thread.Sleep(25);
-                    continue;
-                }
-
-                if (!state.IsPaused)
-                {
-                    bool stateChanged = ApplyAction(state, action);
-                    if (action == GameAction.HardDrop)
-                    {
-                        // 硬降生成新方块后重置下落计时，避免新方块立刻下移
-                        lastDropMs = stopwatch.ElapsedMilliseconds;
-                    }
-
-                    long elapsedMs = stopwatch.ElapsedMilliseconds;
-                    int dropIntervalMs = state.GetDropIntervalMs();
-                    if (elapsedMs - lastDropMs >= dropIntervalMs)
-                    {
-                        state.StepGravity();
-                        lastDropMs = elapsedMs;
-                        stateChanged = true;
-                    }
-
-                    if (state.Score > highScore)
-                    {
-                        highScore = state.Score;
-                        highScoreStorage.Save(highScore);
-                    }
-
-                    if (stateChanged)
-                    {
-                        renderer.Render(state, highScore);
-                    }
-                }
-
-                Thread.Sleep(25);
+            }
+            finally
+            {
+                renderer.RestoreCursor();
             }
 
             Console.WriteLine();

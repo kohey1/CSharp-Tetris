@@ -150,6 +150,56 @@ namespace Tetris.Tests
             }
         }
 
+        [TestMethod]
+        public void HighScoreStorage_CorruptedXml_ShouldReturnZeroSafely()
+        {
+            string tempFile = Path.Combine(Path.GetTempPath(), $"tetris_corrupt_{Guid.NewGuid():N}.xml");
+            try
+            {
+                File.WriteAllText(tempFile, "<<<broken xml content");
+                HighScoreStorage storage = new HighScoreStorage(tempFile);
+
+                int loaded = storage.Load();
+
+                Assert.AreEqual(0, loaded);
+                Assert.IsFalse(string.IsNullOrEmpty(storage.LastStatusMessage));
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void HighScoreStorage_LockedFile_ShouldNotThrowOnLoadOrSave()
+        {
+            string tempFile = Path.Combine(Path.GetTempPath(), $"tetris_locked_{Guid.NewGuid():N}.xml");
+            try
+            {
+                using (FileStream lockStream = new FileStream(tempFile, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+                {
+                    HighScoreStorage storage = new HighScoreStorage(tempFile);
+
+                    int loaded = storage.Load();
+                    bool saved = storage.Save(300);
+
+                    Assert.AreEqual(0, loaded);
+                    Assert.IsFalse(saved);
+                    Assert.IsFalse(string.IsNullOrEmpty(storage.LastStatusMessage));
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
+
         private static bool HasAnyLockedCell(Board board)
         {
             for (int r = 0; r < Board.Height; r++)

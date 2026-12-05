@@ -1,14 +1,22 @@
 using System;
+using System.IO;
 using System.Text;
 using TetrisApp.Core;
 
 namespace TetrisApp.UI
 {
     /// <summary>
-    /// 负责将 GameState 的棋盘、十六进制分数与下一块预览绘制到控制台。
+    /// 负责将 GameState 的棋盘、十六进制分数、下一块预览与异常提示安全绘制到控制台。
     /// </summary>
     public class ConsoleRenderer
     {
+        private const int MinWindowWidth = 54;
+        private const int MinWindowHeight = 22;
+
+        private int _lastWidth = -1;
+        private int _lastHeight = -1;
+        private bool _wasTooSmall;
+
         public void Initialize()
         {
             try
@@ -22,8 +30,49 @@ namespace TetrisApp.UI
             }
         }
 
-        public void Render(GameState state, int highScore = 0)
+        public void RestoreCursor()
         {
+            try
+            {
+                Console.CursorVisible = true;
+            }
+            catch
+            {
+                // 忽略非交互终端异常
+            }
+        }
+
+        public void Render(GameState state, int highScore = 0, string? noticeMessage = null)
+        {
+            if (TryGetWindowSize(out int width, out int height))
+            {
+                if (width != _lastWidth || height != _lastHeight)
+                {
+                    _lastWidth = width;
+                    _lastHeight = height;
+                    SafeClear();
+                }
+
+                if (width < MinWindowWidth || height < MinWindowHeight)
+                {
+                    if (!_wasTooSmall)
+                    {
+                        _wasTooSmall = true;
+                        SafeClear();
+                    }
+
+                    SafeSetCursorPosition(0, 0);
+                    SafeWrite("窗口过小，请拉大窗口\n(至少需要 54x22)");
+                    return;
+                }
+
+                if (_wasTooSmall)
+                {
+                    _wasTooSmall = false;
+                    SafeClear();
+                }
+            }
+
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("C# 俄罗斯方块 (12x16)");
             sb.AppendLine("+" + new string('-', Board.Width * 2) + "+");
@@ -57,16 +106,75 @@ namespace TetrisApp.UI
                 sb.AppendLine("                                      ");
             }
 
+            string paddedNotice = (noticeMessage ?? string.Empty).PadRight(48);
+            sb.Append(paddedNotice);
+
+            SafeSetCursorPosition(0, 0);
+            SafeWrite(sb.ToString());
+        }
+
+        private static bool TryGetWindowSize(out int width, out int height)
+        {
             try
             {
-                Console.SetCursorPosition(0, 0);
+                width = Console.WindowWidth;
+                height = Console.WindowHeight;
+                return true;
             }
             catch
             {
-                // 忽略非交互终端定位异常
+                width = 0;
+                height = 0;
+                return false;
             }
+        }
 
-            Console.Write(sb.ToString());
+        private static void SafeClear()
+        {
+            try
+            {
+                Console.Clear();
+            }
+            catch
+            {
+                // 忽略非交互终端清屏异常
+            }
+        }
+
+        private static void SafeSetCursorPosition(int left, int top)
+        {
+            try
+            {
+                Console.SetCursorPosition(left, top);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // 窗口缩放瞬间坐标越界时安全跳过
+            }
+            catch (IOException)
+            {
+                // 忽略终端流异常
+            }
+            catch
+            {
+                // 忽略其他非交互终端定位异常
+            }
+        }
+
+        private static void SafeWrite(string text)
+        {
+            try
+            {
+                Console.Write(text);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                // 忽略窗口瞬时缩小时的写入越界
+            }
+            catch (IOException)
+            {
+                // 忽略输出流异常
+            }
         }
 
         private static void AppendSidePanel(StringBuilder sb, GameState state, int highScore, int boardRow)
