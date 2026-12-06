@@ -25,13 +25,14 @@ namespace TetrisApp
             }
 
             IScoringRule scoringRule = SelectScoringRule(args);
+            PieceCatalog catalog = PieceCatalog.LoadFromFile();
             HighScoreStorage highScoreStorage = new HighScoreStorage();
             int highScore = highScoreStorage.Load();
 
-            GameState state = new GameState(scoringRule: scoringRule);
+            GameState state = new GameState(scoringRule: scoringRule, catalog: catalog);
             ConsoleRenderer renderer = new ConsoleRenderer();
             renderer.Initialize();
-            renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+            renderer.Render(state, highScore, BuildNoticeMessage(highScoreStorage, catalog));
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             long lastDropMs = 0;
@@ -50,9 +51,9 @@ namespace TetrisApp
                     {
                         if (action == GameAction.Restart)
                         {
-                            state = new GameState(scoringRule: scoringRule);
+                            state = new GameState(scoringRule: scoringRule, catalog: catalog);
                             lastDropMs = stopwatch.ElapsedMilliseconds;
-                            renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+                            renderer.Render(state, highScore, BuildNoticeMessage(highScoreStorage, catalog));
                         }
 
                         Thread.Sleep(25);
@@ -63,7 +64,7 @@ namespace TetrisApp
                     {
                         state.TogglePause();
                         lastDropMs = stopwatch.ElapsedMilliseconds;
-                        renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+                        renderer.Render(state, highScore, BuildNoticeMessage(highScoreStorage, catalog));
                         Thread.Sleep(25);
                         continue;
                     }
@@ -94,7 +95,7 @@ namespace TetrisApp
 
                         if (stateChanged)
                         {
-                            renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
+                            renderer.Render(state, highScore, BuildNoticeMessage(highScoreStorage, catalog));
                         }
                     }
 
@@ -108,6 +109,15 @@ namespace TetrisApp
 
             Console.WriteLine();
             Console.WriteLine("游戏已退出。");
+        }
+
+        private static string BuildNoticeMessage(HighScoreStorage highScoreStorage, PieceCatalog catalog)
+        {
+            if (!string.IsNullOrEmpty(highScoreStorage.LastStatusMessage))
+            {
+                return highScoreStorage.LastStatusMessage;
+            }
+            return catalog.LastStatusMessage;
         }
 
         private static IScoringRule SelectScoringRule(string[] args)

@@ -9,6 +9,7 @@ namespace TetrisApp.Core
     {
         private readonly Random _random;
         private readonly IScoringRule _scoringRule;
+        private readonly PieceCatalog _catalog;
 
         public Board Board { get; }
         public Piece CurrentPiece { get; private set; }
@@ -20,24 +21,32 @@ namespace TetrisApp.Core
         public bool IsPaused { get; private set; }
         public bool IsGameOver { get; private set; }
 
-        public GameState(int? seed = null, IScoringRule? scoringRule = null)
+        public GameState(int? seed = null, IScoringRule? scoringRule = null, PieceCatalog? catalog = null)
         {
             _random = seed.HasValue ? new Random(seed.Value) : new Random();
             _scoringRule = scoringRule ?? new StandardScoringRule();
+            _catalog = catalog ?? PieceCatalog.CreateDefault();
             Board = new Board();
             Level = 1;
-            CurrentPiece = ClassicShapes.CreateRandom(_random);
-            NextPiece = ClassicShapes.CreateRandom(_random);
+            CurrentPiece = _catalog.CreateRandom(_random);
+            NextPiece = _catalog.CreateRandom(_random);
             IsGameOver = !Board.CanPlace(CurrentPiece, CurrentPiece.Row, CurrentPiece.Col);
         }
 
         /// <summary>
         /// 允许传入独立构建的棋盘与方块来创建游戏状态（便于测试或状态重放）。
         /// </summary>
-        public GameState(Board board, Piece currentPiece, Piece nextPiece, int? seed = null, IScoringRule? scoringRule = null)
+        public GameState(
+            Board board,
+            Piece currentPiece,
+            Piece nextPiece,
+            int? seed = null,
+            IScoringRule? scoringRule = null,
+            PieceCatalog? catalog = null)
         {
             _random = seed.HasValue ? new Random(seed.Value) : new Random();
             _scoringRule = scoringRule ?? new StandardScoringRule();
+            _catalog = catalog ?? PieceCatalog.CreateDefault();
             Board = board.Clone();
             Level = 1;
             CurrentPiece = currentPiece.Clone();
@@ -49,6 +58,7 @@ namespace TetrisApp.Core
         {
             _random = new Random(source._random.Next());
             _scoringRule = source._scoringRule;
+            _catalog = source._catalog;
             Board = source.Board.Clone();
             CurrentPiece = source.CurrentPiece.Clone();
             NextPiece = source.NextPiece.Clone();
@@ -107,7 +117,7 @@ namespace TetrisApp.Core
             CurrentPiece = NextPiece;
             CurrentPiece.Row = 0;
             CurrentPiece.Col = (Board.Width - CurrentPiece.Shape.GetLength(1)) / 2;
-            NextPiece = ClassicShapes.CreateRandom(_random);
+            NextPiece = _catalog.CreateRandom(_random);
 
             if (!Board.CanPlace(CurrentPiece, CurrentPiece.Row, CurrentPiece.Col))
             {

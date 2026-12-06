@@ -248,6 +248,60 @@ namespace Tetris.Tests
             }
         }
 
+        [TestMethod]
+        public void PieceCatalog_LoadFromJson_ShouldLoadCustomShape()
+        {
+            string tempFile = Path.Combine(Path.GetTempPath(), $"tetris_shapes_{Guid.NewGuid():N}.json");
+            try
+            {
+                string json = """
+                {
+                  "shapes": [
+                    { "name": "MiniL", "matrix": [[1, 0], [1, 1]] }
+                  ]
+                }
+                """;
+                File.WriteAllText(tempFile, json);
+
+                PieceCatalog catalog = PieceCatalog.LoadFromFile(tempFile);
+                Piece piece = catalog.CreateRandom(new Random(1));
+
+                Assert.AreEqual(1, catalog.Count);
+                Assert.AreEqual(2, piece.Shape.GetLength(0));
+                Assert.AreEqual(2, piece.Shape.GetLength(1));
+                Assert.AreEqual(0, piece.Shape[0, 1]);
+                Assert.AreEqual(1, piece.Shape[1, 1]);
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void PieceCatalog_CorruptedJson_ShouldFallbackToClassicShapes()
+        {
+            string tempFile = Path.Combine(Path.GetTempPath(), $"tetris_bad_shapes_{Guid.NewGuid():N}.json");
+            try
+            {
+                File.WriteAllText(tempFile, "{ bad json ");
+                PieceCatalog catalog = PieceCatalog.LoadFromFile(tempFile);
+
+                Assert.AreEqual(7, catalog.Count);
+                Assert.IsFalse(string.IsNullOrEmpty(catalog.LastStatusMessage));
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
+
         private static bool HasAnyLockedCell(Board board)
         {
             for (int r = 0; r < Board.Height; r++)

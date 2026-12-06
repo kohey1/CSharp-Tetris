@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace TetrisApp.Core
 {
@@ -118,12 +119,39 @@ namespace TetrisApp.Core
             }
         };
 
+        public static List<int[,]> GetAllTemplates()
+        {
+            List<int[,]> list = new List<int[,]>(Templates.Length);
+            for (int i = 0; i < Templates.Length; i++)
+            {
+                list.Add(CopyTemplate(Templates[i]));
+            }
+            return list;
+        }
+
         public static Piece CreateRandom(Random random)
         {
             int index = random.Next(Templates.Length);
             int[,] shape = Templates[index];
             int startCol = (Board.Width - shape.GetLength(1)) / 2;
             return new Piece(index + 1, shape, 0, startCol);
+        }
+
+        private static int[,] CopyTemplate(int[,] source)
+        {
+            int rows = source.GetLength(0);
+            int cols = source.GetLength(1);
+            int[,] copy = new int[rows, cols];
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    copy[r, c] = source[r, c];
+                }
+            }
+
+            return copy;
         }
     }
 }
