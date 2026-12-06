@@ -200,6 +200,54 @@ namespace Tetris.Tests
             }
         }
 
+        [TestMethod]
+        public void ScoringRule_StandardAndLevelBonus_ShouldCalculateCorrectly()
+        {
+            IScoringRule standard = new StandardScoringRule();
+            IScoringRule bonus = new LevelBonusScoringRule();
+
+            Assert.AreEqual(200, standard.CalculateScore(2, 3));
+            Assert.AreEqual(600, bonus.CalculateScore(2, 3));
+            Assert.AreEqual(0, standard.CalculateScore(0, 3));
+            Assert.AreEqual(0, bonus.CalculateScore(0, 3));
+        }
+
+        [TestMethod]
+        public void GameState_CustomScoringRule_ShouldApplyWithoutChangingCore()
+        {
+            Board board = new Board();
+            for (int c = 0; c < 10; c++)
+            {
+                board.SetCell(14, c, 1);
+                board.SetCell(15, c, 1);
+            }
+
+            int[,] oShape = new int[,]
+            {
+                { 1, 1 },
+                { 1, 1 }
+            };
+            Piece current = new Piece(2, oShape, 0, 10);
+            Piece next = new Piece(2, oShape, 0, 5);
+            IScoringRule customRule = new FixedBonusScoringRule();
+
+            GameState state = new GameState(board, current, next, seed: 7, scoringRule: customRule);
+            state.HardDrop();
+
+            Assert.AreEqual(2, state.LinesCleared);
+            Assert.AreEqual(500, state.Score);
+        }
+
+        private sealed class FixedBonusScoringRule : IScoringRule
+        {
+            public string Name => "测试规则";
+
+            public int CalculateScore(int linesCleared, int currentLevel)
+            {
+                return linesCleared * 250;
+            }
+        }
+
         private static bool HasAnyLockedCell(Board board)
         {
             for (int r = 0; r < Board.Height; r++)

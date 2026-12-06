@@ -24,10 +24,11 @@ namespace TetrisApp
                 // 忽略非交互环境事件绑定异常
             }
 
+            IScoringRule scoringRule = SelectScoringRule(args);
             HighScoreStorage highScoreStorage = new HighScoreStorage();
             int highScore = highScoreStorage.Load();
 
-            GameState state = new GameState();
+            GameState state = new GameState(scoringRule: scoringRule);
             ConsoleRenderer renderer = new ConsoleRenderer();
             renderer.Initialize();
             renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
@@ -49,7 +50,7 @@ namespace TetrisApp
                     {
                         if (action == GameAction.Restart)
                         {
-                            state = new GameState();
+                            state = new GameState(scoringRule: scoringRule);
                             lastDropMs = stopwatch.ElapsedMilliseconds;
                             renderer.Render(state, highScore, highScoreStorage.LastStatusMessage);
                         }
@@ -107,6 +108,38 @@ namespace TetrisApp
 
             Console.WriteLine();
             Console.WriteLine("游戏已退出。");
+        }
+
+        private static IScoringRule SelectScoringRule(string[] args)
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (string.Equals(args[i], "--bonus", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new LevelBonusScoringRule();
+                }
+            }
+
+            try
+            {
+                if (!Console.IsInputRedirected)
+                {
+                    Console.Clear();
+                    Console.WriteLine("C# 俄罗斯方块 (.NET 10)");
+                    Console.WriteLine("选择计分规则: [1/Enter] 标准 100*k (默认) | [2] 等级加成 100*k*Lv");
+                    ConsoleKeyInfo key = Console.ReadKey(true);
+                    if (key.Key == ConsoleKey.D2 || key.Key == ConsoleKey.NumPad2)
+                    {
+                        return new LevelBonusScoringRule();
+                    }
+                }
+            }
+            catch
+            {
+                // 非交互环境回退默认计分规则
+            }
+
+            return new StandardScoringRule();
         }
 
         private static bool ApplyAction(GameState state, GameAction action)

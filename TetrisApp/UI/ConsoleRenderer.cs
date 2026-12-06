@@ -192,6 +192,9 @@ namespace TetrisApp.UI
                 case 3:
                     info = $"等级: {state.Level}  已消行数: {state.LinesCleared}     ";
                     break;
+                case 4:
+                    info = $"规则: {state.ScoringRuleName}      ";
+                    break;
                 case 5:
                     info = "下一个方块:";
                     break;

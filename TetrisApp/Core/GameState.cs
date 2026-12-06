@@ -8,6 +8,7 @@ namespace TetrisApp.Core
     public class GameState
     {
         private readonly Random _random;
+        private readonly IScoringRule _scoringRule;
 
         public Board Board { get; }
         public Piece CurrentPiece { get; private set; }
@@ -15,12 +16,14 @@ namespace TetrisApp.Core
         public int Score { get; private set; }
         public int LinesCleared { get; private set; }
         public int Level { get; private set; }
+        public string ScoringRuleName => _scoringRule.Name;
         public bool IsPaused { get; private set; }
         public bool IsGameOver { get; private set; }
 
-        public GameState(int? seed = null)
+        public GameState(int? seed = null, IScoringRule? scoringRule = null)
         {
             _random = seed.HasValue ? new Random(seed.Value) : new Random();
+            _scoringRule = scoringRule ?? new StandardScoringRule();
             Board = new Board();
             Level = 1;
             CurrentPiece = ClassicShapes.CreateRandom(_random);
@@ -31,9 +34,10 @@ namespace TetrisApp.Core
         /// <summary>
         /// 允许传入独立构建的棋盘与方块来创建游戏状态（便于测试或状态重放）。
         /// </summary>
-        public GameState(Board board, Piece currentPiece, Piece nextPiece, int? seed = null)
+        public GameState(Board board, Piece currentPiece, Piece nextPiece, int? seed = null, IScoringRule? scoringRule = null)
         {
             _random = seed.HasValue ? new Random(seed.Value) : new Random();
+            _scoringRule = scoringRule ?? new StandardScoringRule();
             Board = board.Clone();
             Level = 1;
             CurrentPiece = currentPiece.Clone();
@@ -44,6 +48,7 @@ namespace TetrisApp.Core
         private GameState(GameState source)
         {
             _random = new Random(source._random.Next());
+            _scoringRule = source._scoringRule;
             Board = source.Board.Clone();
             CurrentPiece = source.CurrentPiece.Clone();
             NextPiece = source.NextPiece.Clone();
@@ -95,7 +100,7 @@ namespace TetrisApp.Core
             if (cleared > 0)
             {
                 LinesCleared += cleared;
-                Score += 100 * cleared;
+                Score += _scoringRule.CalculateScore(cleared, Level);
                 Level = 1 + LinesCleared / 5;
             }
 
